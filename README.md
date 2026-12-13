@@ -79,6 +79,7 @@ required.
 - [User flow](docs/USER_FLOW.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data model](docs/DATA_MODEL.md)
+- [Vision](docs/VISION.md)
 
 ## Contributing
 
