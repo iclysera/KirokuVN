@@ -44,23 +44,26 @@ lib/
 ├── core/
 │   ├── covers/          # cover download and local cache
 │   ├── database/        # local database and DAOs
-│   ├── launcher/        # GameLauncher interface
-│   ├── library/         # search, sort and filter of the library list
+│   ├── launcher/        # GameLauncher interface, PlayTracker
+│   ├── library/         # search, sort, filter and folder scanning
 │   ├── models/          # Game, VnMetadata, ...
 │   ├── repositories/    # combine database + API (e.g. LibraryRepository)
-│   └── system/          # other interfaces implemented by platform (file picker, external links)
+│   ├── system/          # other interfaces implemented by platform
+│   │                    # (file picker, folder scanner, external links)
 │   ├── titles/          # title suggestions from file names
-│   ├── vndb/            # VNDB API client, response mapping, and vndb_text.dart
+│   └── vndb/            # VNDB API client, response mapping, vndb_text.dart
 ├── platform/
 │   └── windows/
 │       ├── windows_game_launcher.dart
 │       ├── windows_file_picker.dart
+│       ├── windows_folder_scanner.dart
 │       ├── windows_app_storage.dart
 │       └── windows_external_links.dart
 └── ui/
     ├── library/         # library grid screen
     ├── game_detail/     # detail page
     ├── add_game/        # add game flow
+    ├── scan_folder/     # add many games from a folder
     ├── edit_game/       # edit game page
     ├── settings/
     └── widgets/         # shared widgets (cover, text VNDB, search VNDB)
