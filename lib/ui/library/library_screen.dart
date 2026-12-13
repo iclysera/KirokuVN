@@ -5,6 +5,7 @@ import 'package:kirokuvn/ui/add_game/add_game_screen.dart';
 import 'package:kirokuvn/ui/game_detail/game_detail_screen.dart';
 import 'package:kirokuvn/ui/library/library_grid.dart';
 import 'package:kirokuvn/ui/library/library_toolbar.dart';
+import 'package:kirokuvn/ui/scan_folder/scan_folder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Main screen: the user's library (docs/USER_FLOW.md, sections 2.1 and 2.3).
@@ -39,6 +40,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  void _openScanFolder() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ScanFolderScreen(services: widget.services),
+      ),
+    );
+  }
+
   void _openGame(LibraryEntry entry) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -48,7 +57,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
-  /// Removes the search and the filter; the sort order is kept.
+  /// Removes the search and the filters; the sort order is kept.
   void _clearQuery() {
     _searchController.clear();
     setState(() {
@@ -69,7 +78,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
         final hasGames = entries != null && entries.isNotEmpty;
 
         return Scaffold(
-          appBar: AppBar(title: const Text('KirokuVN')),
+          appBar: AppBar(
+            title: const Text('KirokuVN'),
+            actions: [
+              IconButton(
+                tooltip: 'Add games from a folder',
+                icon: const Icon(Icons.folder_open),
+                onPressed: _openScanFolder,
+              ),
+            ],
+          ),
           body: _body(snapshot, entries),
           floatingActionButton: hasGames
               ? FloatingActionButton.extended(
@@ -93,7 +111,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (entries == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (entries.isEmpty) return _EmptyLibrary(onAddGame: _openAddGame);
+    if (entries.isEmpty) {
+      return _EmptyLibrary(
+        onAddGame: _openAddGame,
+        onScanFolder: _openScanFolder,
+      );
+    }
 
     final visible = _query.apply(entries);
     return Column(
@@ -126,9 +149,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
 }
 
 class _EmptyLibrary extends StatelessWidget {
-  const _EmptyLibrary({required this.onAddGame});
+  const _EmptyLibrary({required this.onAddGame, required this.onScanFolder});
 
   final VoidCallback onAddGame;
+  final VoidCallback onScanFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -148,6 +172,11 @@ class _EmptyLibrary extends StatelessWidget {
             onPressed: onAddGame,
             icon: const Icon(Icons.add),
             label: const Text('Add game'),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: onScanFolder,
+            child: const Text('Add games from a folder'),
           ),
         ],
       ),
