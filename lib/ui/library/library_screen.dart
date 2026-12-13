@@ -52,7 +52,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void _clearQuery() {
     _searchController.clear();
     setState(() {
-      _query = _query.copyWith(search: '', link: LinkFilter.all);
+      _query = _query.copyWith(
+        search: '',
+        link: LinkFilter.all,
+        clearStatus: true,
+      );
     });
   }
 

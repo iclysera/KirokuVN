@@ -31,7 +31,7 @@ collection, with metadata from VNDB.
 
 - [ ] Screenshot gallery with content filter (Safe / Suggestive / Explicit)
 - [ ] Character list
-- [ ] Play time tracking and play status (Playing / Completed / etc.)
+- [x] Play time tracking and play status (Playing / Completed / etc.)
 - [ ] Automatic folder scanning to detect games
 
 ## v0.3 — Polish & First Public Release

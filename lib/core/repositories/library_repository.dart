@@ -7,6 +7,7 @@ import 'package:kirokuvn/core/vndb/vndb_exception.dart';
 import 'package:kirokuvn/core/covers/cover_store.dart';
 import 'package:kirokuvn/core/models/vn_metadata.dart';
 import 'package:kirokuvn/core/library/path_key.dart';
+import 'package:kirokuvn/core/models/play_status.dart';
 import 'package:path/path.dart' as p;
 
 /// Result of adding a game.
@@ -108,6 +109,14 @@ class LibraryRepository {
   }
 
   Future<bool> updateGame(Game game) => _db.updateGame(game);
+  Future<void> setStatus(int gameId, PlayStatus status) =>
+      _db.setStatus(gameId, status);
+
+  Future<void> recordLaunch(int gameId, DateTime at) =>
+      _db.recordLaunch(gameId, at);
+
+  Future<void> addPlayTime(int gameId, Duration played) =>
+      _db.addPlayTime(gameId, played.inSeconds);
 
   /// The game that already uses [exePath], if any. Paths are compared the
   /// way the OS does (on Windows: ignoring case and slash direction).

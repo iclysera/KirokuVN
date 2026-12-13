@@ -8,6 +8,10 @@ class Games extends Table {
   TextColumn get folderPath => text()();
   TextColumn get vndbId => text().nullable()();
   IntColumn get addedAt => integer()(); // unix seconds
+  TextColumn get status =>
+      text().withDefault(const Constant('notStarted'))(); // PlayStatus.name
+  IntColumn get playSeconds => integer().withDefault(const Constant(0))();
+  IntColumn get lastPlayedAt => integer().nullable()(); // unix seconds
 }
 
 @DataClassName('VnMetadataRow')

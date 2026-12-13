@@ -32,6 +32,7 @@ void main() {
       start: (e, d) async {
         startedExe = e;
         startedDir = d;
+        return RunningGame(Future.value());
       },
     );
 

@@ -15,9 +15,15 @@ class GameLaunchException implements Exception {
   String toString() => 'GameLaunchException: $message';
 }
 
-/// Starts a game. Implementations live in `platform` (one per OS).
+/// A game that was started. [ended] completes when its process exits.
+class RunningGame {
+  const RunningGame(this.ended);
+
+  final Future<void> ended;
+}
+
 abstract interface class GameLauncher {
   /// Starts [game] and returns as soon as the process has been spawned.
   /// Throws [GameLaunchException] if it cannot be started.
-  Future<void> launch(Game game);
+  Future<RunningGame> launch(Game game);
 }

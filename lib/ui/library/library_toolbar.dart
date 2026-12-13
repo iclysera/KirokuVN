@@ -1,4 +1,6 @@
 import 'package:kirokuvn/core/library/library_query.dart';
+import 'package:kirokuvn/core/models/play_status.dart';
+import 'package:kirokuvn/ui/game_detail/game_info_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Search box, sort options and filter chips above the library grid.
@@ -46,8 +48,9 @@ class LibraryToolbar extends StatelessWidget {
               ),
             ),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            spacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SegmentedButton<LibrarySort>(
                 showSelectedIcon: false,
@@ -55,11 +58,15 @@ class LibraryToolbar extends StatelessWidget {
                   ButtonSegment(value: LibrarySort.title, label: Text('Title')),
                   ButtonSegment(
                     value: LibrarySort.dateAdded,
-                    label: Text('Date added'),
+                    label: Text('Added'),
                   ),
                   ButtonSegment(
                     value: LibrarySort.releaseDate,
-                    label: Text('Release date'),
+                    label: Text('Released'),
+                  ),
+                  ButtonSegment(
+                    value: LibrarySort.lastPlayed,
+                    label: Text('Played'),
                   ),
                 ],
                 selected: {query.sort},
@@ -90,6 +97,22 @@ class LibraryToolbar extends StatelessWidget {
                   onSelected: (_) => onChanged(query.copyWith(link: filter)),
                 ),
             ],
+          ),
+          DropdownButton<PlayStatus?>(
+            value: query.status,
+            items: [
+              const DropdownMenuItem<PlayStatus?>(
+                value: null,
+                child: Text('Any status'),
+              ),
+              for (final s in PlayStatus.values)
+                DropdownMenuItem<PlayStatus?>(
+                  value: s,
+                  child: Text(playStatusLabel(s)),
+                ),
+            ],
+            onChanged: (s) =>
+                onChanged(query.copyWith(status: s, clearStatus: s == null)),
           ),
         ],
       ),
