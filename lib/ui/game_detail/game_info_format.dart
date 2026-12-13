@@ -1,4 +1,5 @@
 import 'package:kirokuvn/core/launcher/game_launcher.dart';
+import 'package:kirokuvn/core/models/play_status.dart';
 import 'package:kirokuvn/core/models/vn_metadata.dart';
 
 /// `1800` -> "30 hours", `90` -> "1.5 hours", `45` -> "45 min".
@@ -46,4 +47,32 @@ String launchFailureMessage(LaunchFailure failure) {
       'The game folder could not be found. It may have been moved or deleted.',
     LaunchFailure.startFailed => 'The game could not be started.',
   };
+}
+
+String playStatusLabel(PlayStatus status) {
+  return switch (status) {
+    PlayStatus.notStarted => 'Not started',
+    PlayStatus.playing => 'Playing',
+    PlayStatus.completed => 'Completed',
+    PlayStatus.onHold => 'On hold',
+    PlayStatus.dropped => 'Dropped',
+  };
+}
+
+/// `45000` -> "12 h 30 min".
+String playTimeText(int seconds) {
+  final minutes = seconds ~/ 60;
+  if (minutes < 1) {
+    return seconds == 0 ? 'Not played yet' : 'Less than a minute';
+  }
+  if (minutes < 60) return '$minutes min';
+  final rest = minutes % 60;
+  return rest == 0 ? '${minutes ~/ 60} h' : '${minutes ~/ 60} h $rest min';
+}
+
+/// `2026-03-07`
+String dateText(DateTime d) {
+  final month = d.month.toString().padLeft(2, '0');
+  final day = d.day.toString().padLeft(2, '0');
+  return '${d.year}-$month-$day';
 }

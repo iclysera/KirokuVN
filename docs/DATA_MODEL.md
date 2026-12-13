@@ -27,14 +27,17 @@ when the user searches, links a game, or triggers a manual re-sync.
 
 ### `games` (user-owned)
 
-| Column        | Type    | Notes                                        |
-| ------------- | ------- | -------------------------------------------- |
-| `id`          | integer | Primary key                                  |
-| `title`       | text    | Display title (initial guess, user-editable) |
-| `exe_path`    | text    | Path to the game executable                  |
-| `folder_path` | text    | Working directory used when launching        |
-| `vndb_id`     | text?   | e.g. `v17`; null if not linked yet           |
-| `added_at`    | integer | Unix timestamp                               |
+| Column           | Type     | Notes                                                                             |
+| ---------------- | -------- | --------------------------------------------------------------------------------- |
+| `id`             | integer  | Primary key                                                                       |
+| `title`          | text     | Display title (initial guess, user-editable)                                      |
+| `exe_path`       | text     | Path to the game executable                                                       |
+| `folder_path`    | text     | Working directory used when launching                                             |
+| `vndb_id`        | text?    | e.g. `v17`; null if not linked yet                                                |
+| `added_at`       | integer  | Unix timestamp                                                                    |
+| `status`         | text     | `notStarted`, `playing`, `completed`, `onHold` or `dropped`; default `notStarted` |
+| `play_seconds`   | integer  | Total measured play time; default 0                                               |
+| `last_played_at` | integer? | Unix timestamp of the last launch; null if never launched                         |
 
 ### `vn_metadata` (cache of VNDB data)
 
@@ -92,7 +95,11 @@ Covers are downloaded during sync and stored in the app's own data folder:
 
 ```json
 {
-  "filters": ["search", "=", "<title>"],
+  "filters": [
+    "search",
+    "=",
+    "<title>"
+  ],
   "fields": "id, title, alttitle, released, image.thumbnail",
   "sort": "searchrank",
   "results": 10
@@ -103,16 +110,22 @@ Covers are downloaded during sync and stored in the app's own data folder:
 
 ```json
 {
-  "filters": ["id", "=", "<vndb id>"],
+  "filters": [
+    "id",
+    "=",
+    "<vndb id>"
+  ],
   "fields": "title, alttitle, released, description, length, length_minutes, length_votes, image.url, developers{name}"
 }
 ```
 
-## Planned for v0.2
+## Schema versions
 
-- Screenshots with a content filter. VNDB provides per-image `sexual` and
-  `violence` scores (0-2); thresholds for Safe / Suggestive / Explicit will be
-  decided when this is implemented.
-- Characters.
-- Play status and play time tracking (new tables or columns, added through a
-  schema migration).
+- **1**: v0.1.0.
+- **2**: adds `status`, `play_seconds` and `last_played_at` to `games`.
+
+Migrations are written by hand in `AppDatabase.migration` and tested by
+opening a database created with the old schema.
+
+Only the launch flow changes the play fields (`LibraryRepository.recordLaunch`,
+`addPlayTime`, `setStatus`). Editing a game never writes them.

@@ -3,6 +3,7 @@ import 'package:kirokuvn/core/library/library_query.dart';
 import 'package:kirokuvn/core/models/game.dart';
 import 'package:kirokuvn/core/models/library_entry.dart';
 import 'package:kirokuvn/core/models/vn_metadata.dart';
+import 'package:kirokuvn/core/models/play_status.dart';
 
 /// An entry is linked (has a VNDB id and cached metadata) when any of
 /// [vnTitle], [altTitle] or [released] is given.
@@ -13,6 +14,8 @@ LibraryEntry _entry(
   String? altTitle,
   String? released,
   DateTime? added,
+  PlayStatus status = PlayStatus.notStarted,
+  DateTime? lastPlayed,
 }) {
   final linked = vnTitle != null || altTitle != null || released != null;
   return LibraryEntry(
@@ -23,6 +26,8 @@ LibraryEntry _entry(
       folderPath: '.',
       vndbId: linked ? 'v$id' : null,
       addedAt: added ?? DateTime(2026),
+      status: status,
+      lastPlayedAt: lastPlayed,
     ),
     metadata: linked
         ? VnMetadata(
@@ -48,6 +53,28 @@ void main() {
     ]);
 
     expect(_ids(result), [2, 1, 3]);
+  });
+
+  test('filters by play status', () {
+    final entries = [
+      _entry(1, 'a', status: PlayStatus.completed),
+      _entry(2, 'b'),
+    ];
+    final result = const LibraryQuery(status: PlayStatus.completed)
+        .apply(entries);
+    expect(_ids(result), [1]);
+  });
+
+  test('sorts by last played, newest first, never played last', () {
+    final entries = [
+      _entry(1, 'a', lastPlayed: DateTime(2026, 1, 1)),
+      _entry(2, 'b'),
+      _entry(3, 'c', lastPlayed: DateTime(2026, 3, 1)),
+    ];
+    final query = const LibraryQuery().withSort(LibrarySort.lastPlayed);
+
+    expect(_ids(query.apply(entries)), [3, 1, 2]);
+    expect(_ids(query.copyWith(ascending: true).apply(entries)), [1, 3, 2]);
   });
 
   test('descending reverses the title order', () {

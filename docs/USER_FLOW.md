@@ -56,6 +56,7 @@ flowchart TD
 - Filter by VNDB link: all, linked, or not linked.
 - Search, sort and filter are not remembered between sessions.
 - Clicking a card opens the detail page.
+- Sort by last played; filter by play status.
 
 ### 2.4 Game detail page
 
@@ -77,6 +78,14 @@ Actions:
 1. User clicks **Play**.
 2. The app starts the `.exe` with the game folder as the working directory.
 3. The app stays usable while the game runs.
+4. A game that was "Not started" becomes "Playing". Other statuses are not
+   changed automatically.
+5. When the game process ends, its running time is added to the play time.
+   Sessions shorter than one minute are not counted.
+
+Known limits: games that start through a launcher that exits right away are
+not measured correctly, and a session is lost if KirokuVN is closed while the
+game is running.
 
 ## 3. Edge cases
 
@@ -93,4 +102,3 @@ Actions:
 
 - **Manual only in v0.1.** Games are added one at a time by the user.
   Automatic folder scanning is a possible future feature.
-- **Play status is deferred to v0.2** (together with play time tracking).

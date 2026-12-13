@@ -4,7 +4,7 @@ import 'package:kirokuvn/core/launcher/game_launcher.dart';
 import 'package:kirokuvn/core/models/game.dart';
 
 /// Starts [executable] with [workingDirectory] as its working directory.
-typedef ProcessStarter = Future<void> Function(
+typedef ProcessStarter = Future<RunningGame> Function(
   String executable,
   String workingDirectory,
 );
@@ -17,7 +17,7 @@ class WindowsGameLauncher implements GameLauncher {
   final ProcessStarter _start;
 
   @override
-  Future<void> launch(Game game) async {
+  Future<RunningGame> launch(Game game) async {
     if (!await File(game.exePath).exists()) {
       throw GameLaunchException(
         LaunchFailure.exeNotFound,
@@ -32,7 +32,7 @@ class WindowsGameLauncher implements GameLauncher {
     }
 
     try {
-      await _start(game.exePath, game.folderPath);
+      return await _start(game.exePath, game.folderPath);
     } on ProcessException catch (e) {
       throw GameLaunchException(
         LaunchFailure.startFailed,
@@ -41,17 +41,18 @@ class WindowsGameLauncher implements GameLauncher {
     }
   }
 
-  static Future<void> _startProcess(
+  static Future<RunningGame> _startProcess(
     String executable,
     String workingDirectory,
   ) async {
-    // Detached: the game runs independently, so the app stays usable and
-    // closing the app does not close the game.
-    await Process.start(
+    // Not detached: we need the exit code future to know when the game ends.
+    // The game keeps running on its own if KirokuVN is closed.
+    final process = await Process.start(
       executable,
       const [],
       workingDirectory: workingDirectory,
-      mode: ProcessStartMode.detached,
+      mode: ProcessStartMode.inheritStdio,
     );
+    return RunningGame(process.exitCode);
   }
 }
