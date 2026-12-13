@@ -10,19 +10,24 @@ import 'package:kirokuvn/platform/windows/windows_file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kirokuvn/platform/windows/windows_external_links.dart';
 import 'package:kirokuvn/platform/windows/windows_game_launcher.dart';
+import 'package:kirokuvn/core/launcher/play_tracker.dart';
 
 /// Composition root: the only place that wires `core` and `platform` together.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
+  final repository = LibraryRepository(
+    database: AppDatabase(openAppDatabaseConnection()),
+    vndb: VndbClient(),
+    covers: CoverStore(storage: WindowsAppStorage()),
+  );
   final services = AppServices(
-    repository: LibraryRepository(
-      database: AppDatabase(openAppDatabaseConnection()),
-      vndb: VndbClient(),
-      covers: CoverStore(storage: WindowsAppStorage()),
-    ),
+    repository: repository,
     filePicker: WindowsFilePicker(),
-    launcher: WindowsGameLauncher(),
+    tracker: PlayTracker(
+      launcher: WindowsGameLauncher(),
+      repository: repository,
+    ),
     links: WindowsExternalLinks(),
   );
 

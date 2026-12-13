@@ -10,6 +10,7 @@ import 'package:kirokuvn/ui/widgets/cover_image.dart';
 import 'package:kirokuvn/ui/widgets/vndb_rich_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kirokuvn/ui/edit_game/edit_game_screen.dart';
+import 'package:kirokuvn/core/models/play_status.dart';
 import 'package:path/path.dart' as p;
 
 /// Details of one game (docs/USER_FLOW.md, section 2.4).
@@ -57,7 +58,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
   Future<void> _play(Game game) async {
     try {
-      await widget.services.launcher.launch(game);
+      await widget.services.tracker.play(game);
     } on GameLaunchException catch (e) {
       if (!mounted) return;
       switch (e.failure) {
@@ -246,6 +247,38 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                       if (meta?.released != null)
                         _InfoRow('Released', meta!.released!),
                       if (length != null) _InfoRow('Length', length),
+                      _InfoRow('Played', playTimeText(game.playSeconds)),
+                      if (game.lastPlayedAt != null)
+                        _InfoRow('Last played', dateText(game.lastPlayedAt!)),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Status: ',
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          DropdownButton<PlayStatus>(
+                            value: game.status,
+                            items: [
+                              for (final s in PlayStatus.values)
+                                DropdownMenuItem(
+                                  value: s,
+                                  child: Text(playStatusLabel(s)),
+                                ),
+                            ],
+                            onChanged: (s) {
+                              if (s != null) {
+                                widget.services.repository.setStatus(
+                                  game.id,
+                                  s,
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
                       if (vndbId == null)
                         const Text('Not linked to VNDB. Use Edit to link it.')
                       else if (meta == null)

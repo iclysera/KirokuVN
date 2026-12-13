@@ -217,4 +217,15 @@ void main() {
     expect(find.text('Locate file'), findsNothing);
     await removeApp(tester);
   });
+
+  testWidgets('Play moves a not started game to Playing', (tester) async {
+    await openDetail(tester, title: 'Ever17', vndbId: 'v17');
+    expect(find.text('Not started'), findsOneWidget);
+
+    await tester.tap(find.text('Play'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Playing'), findsOneWidget);
+    await removeApp(tester);
+  });
 }

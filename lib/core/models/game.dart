@@ -1,3 +1,5 @@
+import 'package:kirokuvn/core/models/play_status.dart';
+
 /// A game in the user's library. Owned by the user, never overwritten by sync.
 class Game {
   const Game({
@@ -7,11 +9,19 @@ class Game {
     required this.folderPath,
     required this.addedAt,
     this.vndbId,
+    this.status = PlayStatus.notStarted,
+    this.playSeconds = 0,
+    this.lastPlayedAt,
   });
 
   final int id;
   final String title;
   final String exePath;
+  final PlayStatus status;
+
+  /// Total measured play time. Only sessions KirokuVN could measure count.
+  final int playSeconds;
+  final DateTime? lastPlayedAt;
 
   /// Working directory used when launching the game.
   final String folderPath;
@@ -20,8 +30,8 @@ class Game {
   final String? vndbId;
   final DateTime addedAt;
 
-  /// Copy with some fields changed. Pass [clearVndbId] to remove the VNDB
-  /// link (a plain `vndbId: null` cannot tell "keep" from "clear").
+  /// Play fields cannot be changed here: they change only through
+  /// `LibraryRepository` (status, launches, play time).
   Game copyWith({
     String? title,
     String? exePath,
@@ -36,6 +46,9 @@ class Game {
       folderPath: folderPath ?? this.folderPath,
       vndbId: clearVndbId ? null : (vndbId ?? this.vndbId),
       addedAt: addedAt,
+      status: status,
+      playSeconds: playSeconds,
+      lastPlayedAt: lastPlayedAt,
     );
   }
 }

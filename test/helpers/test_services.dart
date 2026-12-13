@@ -8,6 +8,7 @@ import 'package:kirokuvn/core/repositories/library_repository.dart';
 import 'package:kirokuvn/core/system/external_links.dart';
 import 'package:kirokuvn/core/system/game_file_picker.dart';
 import 'package:kirokuvn/core/vndb/vndb_client.dart';
+import 'package:kirokuvn/core/launcher/play_tracker.dart';
 
 import 'fake_app_storage.dart';
 import 'fake_file_picker.dart';
@@ -23,14 +24,18 @@ AppServices testServices({
   ExternalLinks? links,
 }) {
   final offline = MockClient((_) async => throw http.ClientException('x'));
+  final repository = LibraryRepository(
+    database: db,
+    vndb: VndbClient(client: vndb == null ? offline : MockClient(vndb)),
+    covers: CoverStore(storage: FakeAppStorage(), client: offline),
+  );
   return AppServices(
-    repository: LibraryRepository(
-      database: db,
-      vndb: VndbClient(client: vndb == null ? offline : MockClient(vndb)),
-      covers: CoverStore(storage: FakeAppStorage(), client: offline),
-    ),
+    repository: repository,
     filePicker: filePicker ?? FakeFilePicker(),
-    launcher: launcher ?? FakeGameLauncher(),
+    tracker: PlayTracker(
+      launcher: launcher ?? FakeGameLauncher(),
+      repository: repository,
+    ),
     links: links ?? FakeExternalLinks(),
   );
 }

@@ -72,6 +72,39 @@ class $GamesTable extends Games with TableInfo<$GamesTable, GameRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('notStarted'),
+  );
+  static const VerificationMeta _playSecondsMeta = const VerificationMeta(
+    'playSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> playSeconds = GeneratedColumn<int>(
+    'play_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastPlayedAtMeta = const VerificationMeta(
+    'lastPlayedAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastPlayedAt = GeneratedColumn<int>(
+    'last_played_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -80,6 +113,9 @@ class $GamesTable extends Games with TableInfo<$GamesTable, GameRow> {
     folderPath,
     vndbId,
     addedAt,
+    status,
+    playSeconds,
+    lastPlayedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -134,6 +170,30 @@ class $GamesTable extends Games with TableInfo<$GamesTable, GameRow> {
     } else if (isInserting) {
       context.missing(_addedAtMeta);
     }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('play_seconds')) {
+      context.handle(
+        _playSecondsMeta,
+        playSeconds.isAcceptableOrUnknown(
+          data['play_seconds']!,
+          _playSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_played_at')) {
+      context.handle(
+        _lastPlayedAtMeta,
+        lastPlayedAt.isAcceptableOrUnknown(
+          data['last_played_at']!,
+          _lastPlayedAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -167,6 +227,18 @@ class $GamesTable extends Games with TableInfo<$GamesTable, GameRow> {
         DriftSqlType.int,
         data['${effectivePrefix}added_at'],
       )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      playSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}play_seconds'],
+      )!,
+      lastPlayedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_played_at'],
+      ),
     );
   }
 
@@ -183,6 +255,9 @@ class GameRow extends DataClass implements Insertable<GameRow> {
   final String folderPath;
   final String? vndbId;
   final int addedAt;
+  final String status;
+  final int playSeconds;
+  final int? lastPlayedAt;
   const GameRow({
     required this.id,
     required this.title,
@@ -190,6 +265,9 @@ class GameRow extends DataClass implements Insertable<GameRow> {
     required this.folderPath,
     this.vndbId,
     required this.addedAt,
+    required this.status,
+    required this.playSeconds,
+    this.lastPlayedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -202,6 +280,11 @@ class GameRow extends DataClass implements Insertable<GameRow> {
       map['vndb_id'] = Variable<String>(vndbId);
     }
     map['added_at'] = Variable<int>(addedAt);
+    map['status'] = Variable<String>(status);
+    map['play_seconds'] = Variable<int>(playSeconds);
+    if (!nullToAbsent || lastPlayedAt != null) {
+      map['last_played_at'] = Variable<int>(lastPlayedAt);
+    }
     return map;
   }
 
@@ -215,6 +298,11 @@ class GameRow extends DataClass implements Insertable<GameRow> {
           ? const Value.absent()
           : Value(vndbId),
       addedAt: Value(addedAt),
+      status: Value(status),
+      playSeconds: Value(playSeconds),
+      lastPlayedAt: lastPlayedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastPlayedAt),
     );
   }
 
@@ -230,6 +318,9 @@ class GameRow extends DataClass implements Insertable<GameRow> {
       folderPath: serializer.fromJson<String>(json['folderPath']),
       vndbId: serializer.fromJson<String?>(json['vndbId']),
       addedAt: serializer.fromJson<int>(json['addedAt']),
+      status: serializer.fromJson<String>(json['status']),
+      playSeconds: serializer.fromJson<int>(json['playSeconds']),
+      lastPlayedAt: serializer.fromJson<int?>(json['lastPlayedAt']),
     );
   }
   @override
@@ -242,6 +333,9 @@ class GameRow extends DataClass implements Insertable<GameRow> {
       'folderPath': serializer.toJson<String>(folderPath),
       'vndbId': serializer.toJson<String?>(vndbId),
       'addedAt': serializer.toJson<int>(addedAt),
+      'status': serializer.toJson<String>(status),
+      'playSeconds': serializer.toJson<int>(playSeconds),
+      'lastPlayedAt': serializer.toJson<int?>(lastPlayedAt),
     };
   }
 
@@ -252,6 +346,9 @@ class GameRow extends DataClass implements Insertable<GameRow> {
     String? folderPath,
     Value<String?> vndbId = const Value.absent(),
     int? addedAt,
+    String? status,
+    int? playSeconds,
+    Value<int?> lastPlayedAt = const Value.absent(),
   }) => GameRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -259,6 +356,9 @@ class GameRow extends DataClass implements Insertable<GameRow> {
     folderPath: folderPath ?? this.folderPath,
     vndbId: vndbId.present ? vndbId.value : this.vndbId,
     addedAt: addedAt ?? this.addedAt,
+    status: status ?? this.status,
+    playSeconds: playSeconds ?? this.playSeconds,
+    lastPlayedAt: lastPlayedAt.present ? lastPlayedAt.value : this.lastPlayedAt,
   );
   GameRow copyWithCompanion(GamesCompanion data) {
     return GameRow(
@@ -270,6 +370,13 @@ class GameRow extends DataClass implements Insertable<GameRow> {
           : this.folderPath,
       vndbId: data.vndbId.present ? data.vndbId.value : this.vndbId,
       addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+      status: data.status.present ? data.status.value : this.status,
+      playSeconds: data.playSeconds.present
+          ? data.playSeconds.value
+          : this.playSeconds,
+      lastPlayedAt: data.lastPlayedAt.present
+          ? data.lastPlayedAt.value
+          : this.lastPlayedAt,
     );
   }
 
@@ -281,14 +388,26 @@ class GameRow extends DataClass implements Insertable<GameRow> {
           ..write('exePath: $exePath, ')
           ..write('folderPath: $folderPath, ')
           ..write('vndbId: $vndbId, ')
-          ..write('addedAt: $addedAt')
+          ..write('addedAt: $addedAt, ')
+          ..write('status: $status, ')
+          ..write('playSeconds: $playSeconds, ')
+          ..write('lastPlayedAt: $lastPlayedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, exePath, folderPath, vndbId, addedAt);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    exePath,
+    folderPath,
+    vndbId,
+    addedAt,
+    status,
+    playSeconds,
+    lastPlayedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -298,7 +417,10 @@ class GameRow extends DataClass implements Insertable<GameRow> {
           other.exePath == this.exePath &&
           other.folderPath == this.folderPath &&
           other.vndbId == this.vndbId &&
-          other.addedAt == this.addedAt);
+          other.addedAt == this.addedAt &&
+          other.status == this.status &&
+          other.playSeconds == this.playSeconds &&
+          other.lastPlayedAt == this.lastPlayedAt);
 }
 
 class GamesCompanion extends UpdateCompanion<GameRow> {
@@ -308,6 +430,9 @@ class GamesCompanion extends UpdateCompanion<GameRow> {
   final Value<String> folderPath;
   final Value<String?> vndbId;
   final Value<int> addedAt;
+  final Value<String> status;
+  final Value<int> playSeconds;
+  final Value<int?> lastPlayedAt;
   const GamesCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -315,6 +440,9 @@ class GamesCompanion extends UpdateCompanion<GameRow> {
     this.folderPath = const Value.absent(),
     this.vndbId = const Value.absent(),
     this.addedAt = const Value.absent(),
+    this.status = const Value.absent(),
+    this.playSeconds = const Value.absent(),
+    this.lastPlayedAt = const Value.absent(),
   });
   GamesCompanion.insert({
     this.id = const Value.absent(),
@@ -323,6 +451,9 @@ class GamesCompanion extends UpdateCompanion<GameRow> {
     required String folderPath,
     this.vndbId = const Value.absent(),
     required int addedAt,
+    this.status = const Value.absent(),
+    this.playSeconds = const Value.absent(),
+    this.lastPlayedAt = const Value.absent(),
   }) : title = Value(title),
        exePath = Value(exePath),
        folderPath = Value(folderPath),
@@ -334,6 +465,9 @@ class GamesCompanion extends UpdateCompanion<GameRow> {
     Expression<String>? folderPath,
     Expression<String>? vndbId,
     Expression<int>? addedAt,
+    Expression<String>? status,
+    Expression<int>? playSeconds,
+    Expression<int>? lastPlayedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -342,6 +476,9 @@ class GamesCompanion extends UpdateCompanion<GameRow> {
       if (folderPath != null) 'folder_path': folderPath,
       if (vndbId != null) 'vndb_id': vndbId,
       if (addedAt != null) 'added_at': addedAt,
+      if (status != null) 'status': status,
+      if (playSeconds != null) 'play_seconds': playSeconds,
+      if (lastPlayedAt != null) 'last_played_at': lastPlayedAt,
     });
   }
 
@@ -352,6 +489,9 @@ class GamesCompanion extends UpdateCompanion<GameRow> {
     Value<String>? folderPath,
     Value<String?>? vndbId,
     Value<int>? addedAt,
+    Value<String>? status,
+    Value<int>? playSeconds,
+    Value<int?>? lastPlayedAt,
   }) {
     return GamesCompanion(
       id: id ?? this.id,
@@ -360,6 +500,9 @@ class GamesCompanion extends UpdateCompanion<GameRow> {
       folderPath: folderPath ?? this.folderPath,
       vndbId: vndbId ?? this.vndbId,
       addedAt: addedAt ?? this.addedAt,
+      status: status ?? this.status,
+      playSeconds: playSeconds ?? this.playSeconds,
+      lastPlayedAt: lastPlayedAt ?? this.lastPlayedAt,
     );
   }
 
@@ -384,6 +527,15 @@ class GamesCompanion extends UpdateCompanion<GameRow> {
     if (addedAt.present) {
       map['added_at'] = Variable<int>(addedAt.value);
     }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (playSeconds.present) {
+      map['play_seconds'] = Variable<int>(playSeconds.value);
+    }
+    if (lastPlayedAt.present) {
+      map['last_played_at'] = Variable<int>(lastPlayedAt.value);
+    }
     return map;
   }
 
@@ -395,7 +547,10 @@ class GamesCompanion extends UpdateCompanion<GameRow> {
           ..write('exePath: $exePath, ')
           ..write('folderPath: $folderPath, ')
           ..write('vndbId: $vndbId, ')
-          ..write('addedAt: $addedAt')
+          ..write('addedAt: $addedAt, ')
+          ..write('status: $status, ')
+          ..write('playSeconds: $playSeconds, ')
+          ..write('lastPlayedAt: $lastPlayedAt')
           ..write(')'))
         .toString();
   }
@@ -1162,6 +1317,9 @@ typedef $$GamesTableCreateCompanionBuilder = GamesCompanion Function({
   required String folderPath,
   Value<String?> vndbId,
   required int addedAt,
+  Value<String> status,
+  Value<int> playSeconds,
+  Value<int?> lastPlayedAt,
 });
 typedef $$GamesTableUpdateCompanionBuilder = GamesCompanion Function({
   Value<int> id,
@@ -1170,6 +1328,9 @@ typedef $$GamesTableUpdateCompanionBuilder = GamesCompanion Function({
   Value<String> folderPath,
   Value<String?> vndbId,
   Value<int> addedAt,
+  Value<String> status,
+  Value<int> playSeconds,
+  Value<int?> lastPlayedAt,
 });
 
 class $$GamesTableFilterComposer extends Composer<_$AppDatabase, $GamesTable> {
@@ -1207,6 +1368,21 @@ class $$GamesTableFilterComposer extends Composer<_$AppDatabase, $GamesTable> {
 
   ColumnFilters<int> get addedAt => $composableBuilder(
     column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get playSeconds => $composableBuilder(
+    column: $table.playSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPlayedAt => $composableBuilder(
+    column: $table.lastPlayedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1249,6 +1425,21 @@ class $$GamesTableOrderingComposer
     column: $table.addedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get playSeconds => $composableBuilder(
+    column: $table.playSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastPlayedAt => $composableBuilder(
+    column: $table.lastPlayedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$GamesTableAnnotationComposer
@@ -1279,6 +1470,19 @@ class $$GamesTableAnnotationComposer
 
   GeneratedColumn<int> get addedAt =>
       $composableBuilder(column: $table.addedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get playSeconds => $composableBuilder(
+    column: $table.playSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastPlayedAt => $composableBuilder(
+    column: $table.lastPlayedAt,
+    builder: (column) => column,
+  );
 }
 
 class $$GamesTableTableManager
@@ -1315,6 +1519,9 @@ class $$GamesTableTableManager
                 Value<String> folderPath = const Value.absent(),
                 Value<String?> vndbId = const Value.absent(),
                 Value<int> addedAt = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> playSeconds = const Value.absent(),
+                Value<int?> lastPlayedAt = const Value.absent(),
               }) => GamesCompanion(
                 id: id,
                 title: title,
@@ -1322,6 +1529,9 @@ class $$GamesTableTableManager
                 folderPath: folderPath,
                 vndbId: vndbId,
                 addedAt: addedAt,
+                status: status,
+                playSeconds: playSeconds,
+                lastPlayedAt: lastPlayedAt,
               ),
           createCompanionCallback:
               ({
@@ -1331,6 +1541,9 @@ class $$GamesTableTableManager
                 required String folderPath,
                 Value<String?> vndbId = const Value.absent(),
                 required int addedAt,
+                Value<String> status = const Value.absent(),
+                Value<int> playSeconds = const Value.absent(),
+                Value<int?> lastPlayedAt = const Value.absent(),
               }) => GamesCompanion.insert(
                 id: id,
                 title: title,
@@ -1338,6 +1551,9 @@ class $$GamesTableTableManager
                 folderPath: folderPath,
                 vndbId: vndbId,
                 addedAt: addedAt,
+                status: status,
+                playSeconds: playSeconds,
+                lastPlayedAt: lastPlayedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -1,6 +1,7 @@
 import 'package:kirokuvn/core/models/library_entry.dart';
+import 'package:kirokuvn/core/models/play_status.dart';
 
-enum LibrarySort { title, dateAdded, releaseDate }
+enum LibrarySort { title, dateAdded, releaseDate, lastPlayed }
 
 enum LinkFilter { all, linked, unlinked }
 
@@ -12,6 +13,7 @@ class LibraryQuery {
     this.sort = LibrarySort.title,
     this.ascending = true,
     this.link = LinkFilter.all,
+    this.status,
   });
 
   final String search;
@@ -19,20 +21,27 @@ class LibraryQuery {
   final bool ascending;
   final LinkFilter link;
 
+  /// Null means every status.
+  final PlayStatus? status;
+
   /// True when the list is narrowed down by the search or the filter.
-  bool get isFiltering => search.trim().isNotEmpty || link != LinkFilter.all;
+  bool get isFiltering =>
+      search.trim().isNotEmpty || link != LinkFilter.all || status != null;
 
   LibraryQuery copyWith({
     String? search,
     LibrarySort? sort,
     bool? ascending,
     LinkFilter? link,
+    PlayStatus? status,
+    bool clearStatus = false,
   }) {
     return LibraryQuery(
       search: search ?? this.search,
       sort: sort ?? this.sort,
       ascending: ascending ?? this.ascending,
       link: link ?? this.link,
+      status: clearStatus ? null : (status ?? this.status),
     );
   }
 
@@ -51,11 +60,14 @@ class LibraryQuery {
 
     final result = [
       for (final e in entries)
-        if (_matchesLink(e) && _matchesSearch(e, words)) e,
+        if (_matchesLink(e) && _matchesSearch(e, words) && _matchesStatus(e)) e,
     ];
     result.sort(_compare);
     return result;
   }
+
+  bool _matchesStatus(LibraryEntry e) =>
+      status == null || e.game.status == status;
 
   bool _matchesLink(LibraryEntry e) {
     final linked = e.game.vndbId != null;
@@ -86,6 +98,15 @@ class LibraryQuery {
       case LibrarySort.dateAdded:
         final c = a.game.addedAt.compareTo(b.game.addedAt);
         if (c != 0) return c * direction;
+      case LibrarySort.lastPlayed:
+        final la = a.game.lastPlayedAt;
+        final lb = b.game.lastPlayedAt;
+        if (la == null && lb != null) return 1;
+        if (la != null && lb == null) return -1;
+        if (la != null && lb != null) {
+          final c = la.compareTo(lb);
+          if (c != 0) return c * direction;
+        }
       case LibrarySort.releaseDate:
         final ka = _releaseKey(a);
         final kb = _releaseKey(b);

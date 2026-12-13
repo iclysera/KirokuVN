@@ -5,6 +5,7 @@ import 'package:kirokuvn/core/database/tables.dart';
 import 'package:kirokuvn/core/models/game.dart';
 import 'package:kirokuvn/core/models/vn_metadata.dart';
 import 'package:kirokuvn/core/models/library_entry.dart';
+import 'package:kirokuvn/core/models/play_status.dart';
 
 part 'app_database.g.dart';
 
@@ -15,7 +16,18 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(games, games.status);
+        await m.addColumn(games, games.playSeconds);
+        await m.addColumn(games, games.lastPlayedAt);
+      }
+    },
+  );
 
   // --- games ---
 
@@ -74,21 +86,55 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<bool> updateGame(Game game) {
-    return update(games).replace(
-      GamesCompanion(
-        id: Value(game.id),
-        title: Value(game.title),
-        exePath: Value(game.exePath),
-        folderPath: Value(game.folderPath),
-        vndbId: Value(game.vndbId),
-        addedAt: Value(_toUnix(game.addedAt)),
-      ),
-    );
+  /// Writes only the fields the user owns. The play fields are left alone,
+  /// so an edit page that was open during a session cannot overwrite them.
+  Future<bool> updateGame(Game game) async {
+    final changed = await (update(games)..where((t) => t.id.equals(game.id)))
+        .write(
+          GamesCompanion(
+            title: Value(game.title),
+            exePath: Value(game.exePath),
+            folderPath: Value(game.folderPath),
+            vndbId: Value(game.vndbId),
+            addedAt: Value(_toUnix(game.addedAt)),
+          ),
+        );
+    return changed > 0;
   }
 
   Future<int> deleteGame(int id) {
     return (delete(games)..where((t) => t.id.equals(id))).go();
+  }
+
+  Future<void> setStatus(int id, PlayStatus status) {
+    return (update(games)..where((t) => t.id.equals(id))).write(
+      GamesCompanion(status: Value(status.name)),
+    );
+  }
+
+  /// Remembers the launch time. A game that was "not started" becomes
+  /// "playing"; any other status is the user's choice and stays.
+  Future<void> recordLaunch(int id, DateTime at) {
+    return transaction(() async {
+      await (update(games)..where((t) => t.id.equals(id))).write(
+        GamesCompanion(lastPlayedAt: Value(_toUnix(at))),
+      );
+      await (update(games)..where(
+            (t) =>
+                t.id.equals(id) & t.status.equals(PlayStatus.notStarted.name),
+          ))
+          .write(GamesCompanion(status: Value(PlayStatus.playing.name)));
+    });
+  }
+
+  /// Adds to the total in one SQL statement, so two sessions that end at the
+  /// same time cannot lose each other's time.
+  Future<void> addPlayTime(int id, int seconds) {
+    return customUpdate(
+      'UPDATE games SET play_seconds = play_seconds + ? WHERE id = ?',
+      variables: [Variable.withInt(seconds), Variable.withInt(id)],
+      updates: {games},
+    );
   }
 
   // --- cached VNDB metadata ---
@@ -132,6 +178,9 @@ class AppDatabase extends _$AppDatabase {
     folderPath: r.folderPath,
     vndbId: r.vndbId,
     addedAt: _fromUnix(r.addedAt),
+    status: PlayStatus.fromName(r.status),
+    playSeconds: r.playSeconds,
+    lastPlayedAt: r.lastPlayedAt == null ? null : _fromUnix(r.lastPlayedAt!),
   );
 
   static VnMetadata _toMetadata(VnMetadataRow r) => VnMetadata(
